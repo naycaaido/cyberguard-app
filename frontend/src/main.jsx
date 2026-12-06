@@ -17,7 +17,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import AdminLaporan from './pages/AdminLaporan'
 import AdminKategori from './pages/AdminKategori'
 
-// Daftar halaman (sesuai PRD §8).
+// Daftar halaman.
 ReactDOM.createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <AuthProvider>

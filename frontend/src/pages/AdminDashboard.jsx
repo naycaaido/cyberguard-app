@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { PesanError } from '../komponen'
 
-// Reporting sederhana: jumlah laporan per status dan per kategori (PRD §5.4).
+// Reporting sederhana: jumlah laporan per status dan per kategori.
 export default function AdminDashboard() {
   const [s, setS] = useState(null)
   const [error, setError] = useState(null)

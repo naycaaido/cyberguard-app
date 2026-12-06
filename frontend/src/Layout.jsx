@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
+import { loadUser } from './authState'
 import { IDENTITAS, PAKAI_MOCK } from './config'
 import { resetMock } from './mock'
-import { Notice } from './komponen'
+import { Notice, PesanError } from './komponen'
 
 // ---------- Status login (siapa yang sedang login) ----------
 const AuthContext = createContext(null)
@@ -11,18 +12,25 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [siap, setSiap] = useState(false)
+  const [authError, setAuthError] = useState(null)
 
   async function muatUlang() {
-    const res = await api('GET', '/auth/me').catch(() => ({ data: null }))
-    setUser(res.data)
-    setSiap(true)
+    try {
+      setUser(await loadUser(api))
+      setAuthError(null)
+    } catch (err) {
+      setUser(null)
+      setAuthError(err)
+    } finally {
+      setSiap(true)
+    }
   }
 
   useEffect(() => {
     muatUlang()
   }, [])
 
-  return <AuthContext.Provider value={{ user, siap, muatUlang }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, siap, authError, muatUlang }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
@@ -31,9 +39,10 @@ export function useAuth() {
 
 // Melindungi halaman. Ini hanya untuk tampilan; pengecekan sebenarnya tetap di backend.
 export function WajibRole({ role }) {
-  const { user, siap } = useAuth()
+  const { user, siap, authError } = useAuth()
   const lokasi = useLocation()
   if (!siap) return <p className="muted">Memuat…</p>
+  if (authError) return <PesanError error={authError} />
   if (!user) return <Navigate to="/login" state={{ dari: lokasi.pathname }} replace />
   if (role === 'admin' && user.role !== 'admin') return <Notice nada="critical">Halaman ini hanya untuk admin.</Notice>
   return <Outlet />
@@ -41,13 +50,19 @@ export function WajibRole({ role }) {
 
 // ---------- Kerangka halaman: navbar, isi, footer ----------
 export default function Layout() {
-  const { user, muatUlang } = useAuth()
+  const { user, muatUlang, authError } = useAuth()
+  const [logoutError, setLogoutError] = useState(null)
   const navigate = useNavigate()
 
   async function logout() {
-    await api('POST', '/auth/logout')
-    await muatUlang()
-    navigate('/')
+    try {
+      setLogoutError(null)
+      await api('POST', '/auth/logout')
+      await muatUlang()
+      navigate('/')
+    } catch (err) {
+      setLogoutError(err)
+    }
   }
 
   return (
@@ -78,6 +93,7 @@ export default function Layout() {
       </header>
 
       <main className="container">
+        <PesanError error={authError || logoutError} />
         <Outlet />
       </main>
 

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"golang-ex/internal/model"
+	"cyberguard/internal/model"
 )
 
 var ErrNotFound = errors.New("product tidak ditemukan")

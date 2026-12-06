@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"golang-ex/internal/model"
+	"cyberguard/internal/model"
 )
 
 type AuthRepository struct {
@@ -34,8 +34,8 @@ func (r *AuthRepository) Register(ctx context.Context, p *model.User) error {
 	return r.getByID(ctx, p, id)
 }
 
-func (r *AuthRepository) Login(ctx context.Context, p *model.LoginUserRequest) error {
-	
+func (r *AuthRepository) Login(ctx context.Context, p *model.User) error {
+	return errors.New("legacy login is unavailable")
 }
 
 func (r *AuthRepository) getByID(ctx context.Context, p *model.User, id int64) error {

@@ -1,9 +1,9 @@
-// Aturan validasi form (mengikuti PRD §5.1 dan §5.2).
+// Aturan validasi form.
 // Dipakai di form (agar error langsung tampil) dan di mock backend.
-// Backend Go nanti WAJIB memvalidasi ulang; validasi di browser hanya untuk kenyamanan.
+// Backend Go juga memvalidasi ulang; validasi di browser hanya untuk kenyamanan.
 
 const PARAM_SENSITIF = ['token', 'key', 'apikey', 'password', 'pass', 'session', 'auth', 'code']
-const PANJANG_URL_MAKS = 2048 // asumsi, belum diputuskan tim
+const PANJANG_URL_MAKS = 2048
 
 // Mengembalikan pesan error (string) atau null kalau valid.
 export function cekUrl(teks) {
@@ -49,7 +49,7 @@ export function validasiLaporan(data) {
   return err
 }
 
-// Aturan register: USULAN, belum ada di PRD (lihat laporan pengecekan 3.3).
+// Aturan register.
 export function validasiRegister(data) {
   const err = {}
   if (!/^[a-zA-Z0-9_]{3,50}$/.test(data.username || '')) {
@@ -60,7 +60,7 @@ export function validasiRegister(data) {
   return err
 }
 
-// Aturan kategori: USULAN (kolom name VARCHAR(100) di DATABASE.md).
+// Aturan kategori (kolom name maksimal 100 karakter, lihat docs/DATABASE.md).
 export function validasiKategori(data) {
   const err = {}
   const nama = (data.name || '').trim()

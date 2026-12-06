@@ -122,7 +122,7 @@ export function formatWaktu(iso) {
 }
 
 // ---------- Daftar laporan (gaya daftar jurnal: tanggal di kiri) ----------
-// URL laporan ditampilkan sebagai teks biasa, tidak bisa diklik (PRD §5.2).
+// URL laporan ditampilkan sebagai teks biasa, tidak bisa diklik, supaya pengunjung tidak membuka situs berbahaya.
 export function ListLaporan({ laporan, kosong = 'Belum ada laporan yang disetujui.' }) {
   if (laporan.length === 0) return <p className="muted">{kosong}</p>
   return (

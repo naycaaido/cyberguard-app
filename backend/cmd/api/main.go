@@ -10,9 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"golang-ex/internal/config"
-	"golang-ex/internal/database"
-	"golang-ex/internal/router"
+	"github.com/gin-gonic/gin"
+
+	"cyberguard/internal/config"
+	"cyberguard/internal/database"
+	"cyberguard/internal/router"
 )
 
 func main() {
@@ -20,6 +22,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("load config: %v", err)
 	}
+	gin.SetMode(cfg.GinMode)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -32,7 +35,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,
-		Handler:           router.New(db),
+		Handler:           router.New(db, cfg),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

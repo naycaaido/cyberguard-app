@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"golang-ex/internal/model"
-	"golang-ex/internal/repository"
+	"cyberguard/internal/model"
+	"cyberguard/internal/repository"
 )
 
 type AuthHandler struct {

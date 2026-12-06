@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { ApiError } from '../apiError'
+import { sisaMasaScan } from '../scanExpiry'
 import { CatatanBatasan, Ikon, Notice, PesanError, StatusBadge, formatWaktu } from '../komponen'
 
-const JEDA_POLLING = 20000 // 20 detik (PRD §5.1)
+const JEDA_POLLING = 20000 // 20 detik
 const MAKS_POLLING = 5
 
 // Halaman hasil pemeriksaan URL.
@@ -18,6 +20,22 @@ export default function HasilScan() {
   useEffect(() => {
     api('GET', `/scans/${id}`).then((res) => setScan(res.data)).catch(setError)
   }, [id])
+
+  // Invalidate a result even if the page stays open past its deadline.
+  useEffect(() => {
+    if (!scan) return
+    let timeout
+    function periksaKedaluwarsa() {
+      const sisa = sisaMasaScan(scan)
+      if (sisa === null) return
+      if (sisa === 0) {
+        setScan(null)
+        setError(new ApiError(410, 'Hasil pemeriksaan sudah kedaluwarsa. Silakan periksa ulang.'))
+      } else timeout = setTimeout(periksaKedaluwarsa, Math.min(sisa, 2147483647))
+    }
+    periksaKedaluwarsa()
+    return () => clearTimeout(timeout)
+  }, [scan])
 
   // Minta backend menanyakan status ke VirusTotal.
   async function refresh() {

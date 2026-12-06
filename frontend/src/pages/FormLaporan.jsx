@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { validasiLaporan } from '../validasi'
+import { reportPayload } from '../reportPayload'
 import { Field, Notice, PesanError } from '../komponen'
 
 // Satu form untuk 4 keperluan: user buat/edit, admin buat/edit.
@@ -43,7 +44,7 @@ export default function FormLaporan({ mode }) {
     setLoading(true)
     setError(null)
     try {
-      await api(atur.method, atur.path(id), form)
+      await api(atur.method, atur.path(id), reportPayload(form, !!atur.admin))
       navigate(atur.kembali)
     } catch (e2) {
       setErrors(e2.fields || {})
