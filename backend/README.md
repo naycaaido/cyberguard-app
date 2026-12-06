@@ -1,103 +1,35 @@
-# Golang Products API
+# CyberGuard — Backend (Go + Gin + MySQL)
 
-REST API sederhana untuk CRUD `products` menggunakan Gin, `database/sql`, dan MySQL.
+REST API untuk CyberGuard: laporan situs mencurigakan, kategori ancaman, login multiuser, dan pemeriksaan URL lewat VirusTotal. Frontend React memanggil API ini lewat `/api`.
 
 ## Struktur
 
 ```
-cmd/api/                 entrypoint + graceful shutdown
-internal/config/         baca konfigurasi dari environment
-internal/database/       koneksi & pool MySQL
-internal/model/          struct dan request DTO
-internal/repository/     query SQL
-internal/handler/        handler HTTP
-internal/router/         definisi route
-migrations/              skema database
+cmd/api/              program utama: baca config, buka database, jalankan server
+cmd/cleanup/          program terpisah: hapus scan dan sesi yang kedaluwarsa
+internal/config/      baca pengaturan dari file .env
+internal/database/    koneksi ke MySQL
+internal/response/    bentuk JSON yang sama untuk semua jawaban
+internal/router/      gabungan semua fitur + rate limit
+internal/auth/        login, register, sesi, CSRF, cek admin
+internal/community/   laporan, kategori, statistik admin
+internal/scans/       pemeriksaan URL ke VirusTotal
+migrations/           pembuatan dan perubahan tabel
 ```
 
-## Prasyarat
+Setiap fitur dibagi menjadi `handler.go` (menerima request), `service.go` (aturan aplikasi), dan `repository.go` (query SQL).
 
-- Go 1.22+
-- MySQL 8+
+## Menjalankan
 
-## Setup
+Langkah lengkapnya ada di `README.md` di folder utama repo. Ringkasnya:
 
-1. Salin file environment lalu sesuaikan kredensial:
+1. Buat database `cyberguard`, lalu jalankan `migrations/001`, `002`, `003`, dan `internal/database/seeder/001_seeder.sql` secara berurutan.
+2. Salin `.env.example` menjadi `.env`, lalu isi `DB_PASSWORD` dan `VIRUSTOTAL_API_KEY`.
+3. Jalankan `go run ./cmd/api`. Server berjalan di `http://localhost:8080`.
 
-   ```bash
-   cp .env.example .env
-   ```
+## Akun demo
 
-2. Buat database (sesuaikan dengan `DB_NAME`):
-
-   ```sql
-   CREATE DATABASE golang_ex CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-
-3. Jalankan migration:
-
-   ```bash
-   mysql -u root -p golang_ex < migrations/001_create_products.sql
-   ```
-
-4. Unduh dependensi dan jalankan:
-
-   ```bash
-   go mod tidy
-   go run ./cmd/api
-   ```
-
-Server berjalan di `http://localhost:8080` (ubah lewat `APP_PORT`).
-
-## Endpoint
-
-| Method | Path                  | Deskripsi          |
-|--------|-----------------------|--------------------|
-| GET    | `/health`             | Cek koneksi DB     |
-| POST   | `/api/v1/products`    | Buat product       |
-| GET    | `/api/v1/products`    | List product       |
-| GET    | `/api/v1/products/:id`| Detail product     |
-| PUT    | `/api/v1/products/:id`| Update product     |
-| DELETE | `/api/v1/products/:id`| Hapus product      |
-
-## Contoh
-
-```bash
-# Create
-curl -X POST http://localhost:8080/api/v1/products \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Kopi","price":25000,"stock":10}'
-
-# List
-curl http://localhost:8080/api/v1/products
-
-# Detail
-curl http://localhost:8080/api/v1/products/1
-
-# Update
-curl -X PUT http://localhost:8080/api/v1/products/1 \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Kopi Susu","price":28000,"stock":8}'
-
-# Delete
-curl -X DELETE http://localhost:8080/api/v1/products/1
-```
-
-## Bruno Collection
-
-Koleksi request siap pakai ada di folder `bruno/`. Buka Bruno lalu **Open Collection** dan pilih folder tersebut, kemudian pilih environment **Local**.
-
-- `Health` — cek koneksi DB
-- `Products/Create Product` — otomatis menyimpan `id` hasil create ke variable `productId`
-- `Products/List Products`
-- `Products/Get Product` — memakai `{{productId}}`
-- `Products/Update Product`
-- `Products/Delete Product`
-
-Ubah `baseUrl` di `bruno/environments/Local.bru` bila port berbeda.
-
-## Build
-
-```bash
-go build -o bin/api ./cmd/api
-```
+| Username | Password | Role |
+|---|---|---|
+| admin | Admin1234* | admin |
+| budi | Budi12345 | user |

@@ -5,7 +5,7 @@ import { ApiError } from '../apiError'
 import { sisaMasaScan } from '../scanExpiry'
 import { CatatanBatasan, Ikon, Notice, PesanError, StatusBadge, formatWaktu } from '../komponen'
 
-const JEDA_POLLING = 20000 // 20 detik (PRD §5.1)
+const JEDA_POLLING = 20000 // 20 detik
 const MAKS_POLLING = 5
 
 // Halaman hasil pemeriksaan URL.

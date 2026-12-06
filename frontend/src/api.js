@@ -1,6 +1,6 @@
 // Satu pintu untuk semua request ke backend.
 // Semua halaman memanggil: api('GET', '/reports?page=1')
-// Path dan bentuk respons mengikuti dokumentasi/ROUTES.md.
+// Path dan bentuk respons mengikuti docs/ROUTES.md.
 import { PAKAI_MOCK } from './config'
 import { mockRequest } from './mock'
 import { ApiError } from './apiError'

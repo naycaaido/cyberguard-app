@@ -1,5 +1,5 @@
-// BACKEND TIRUAN (MOCK) — hanya dipakai selama backend Go belum ada.
-// Meniru endpoint di dokumentasi/ROUTES.md dan menyimpan data di localStorage browser.
+// BACKEND TIRUAN (MOCK) — dipakai kalau PAKAI_MOCK = true di config.js.
+// Meniru endpoint di docs/ROUTES.md dan menyimpan data di localStorage browser.
 // Password disimpan apa adanya HANYA di mock ini; backend asli wajib meng-hash password.
 // Untuk mengulang data dari awal: hapus localStorage atau klik "Reset data demo" di footer.
 import { ApiError } from './apiError'
@@ -232,7 +232,6 @@ export async function mockRequest(method, pathLengkap, body = {}) {
     if (!r) gagal(404, 'Laporan tidak ditemukan.') // laporan privat juga 404
     hasil = { data: lengkapi(db, r) }
   } else if (method === 'GET' && (m = cocok('/websites/([^/]+)/reports'))) {
-    // Endpoint USULAN (laporan pengecekan 3.2), belum ada di ROUTES.md.
     const domain = decodeURIComponent(m[0]).toLowerCase()
     const list = db.reports
       .filter((r) => r.domain === domain && r.status === 'approved')
@@ -295,7 +294,7 @@ export async function mockRequest(method, pathLengkap, body = {}) {
     if (method === 'GET') {
       hasil = { data: lengkapi(db, r) }
     } else if (method === 'PATCH') {
-      // Perilaku status saat admin mengedit masih TBD di dokumen; di mock status tidak berubah.
+      // Sama seperti backend: admin mengedit laporan tanpa mengubah status.
       Object.assign(r, ambilIsiLaporan(body), { updated_at: sekarang() })
       hasil = { data: lengkapi(db, r) }
     } else if (method === 'DELETE') {

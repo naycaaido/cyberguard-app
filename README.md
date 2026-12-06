@@ -1,65 +1,127 @@
 # CyberGuard
 
-CyberGuard combines a React/Vite frontend with a Go Gin API and a MySQL-compatible database. The API requires a VirusTotal key for live URL scans. Use only demo credentials and sample data in local testing; do not deploy the sample admin account publicly.
+Aplikasi web untuk **memeriksa dan melaporkan situs mencurigakan**. Pengunjung bisa memeriksa sebuah URL lewat VirusTotal, membaca laporan dari pengguna lain, dan (setelah login) mengirim laporannya sendiri. Admin meninjau laporan sebelum laporan tampil ke publik.
 
-## Requirements
+Dibuat untuk UTS mata kuliah Penerapan Teknologi Internet, Teknik Informatika UNIKOM.
 
-- Go (see the version in `backend/go.mod`), Node.js/npm (see `frontend/package.json`)
-- MySQL 8 or MariaDB 10.11; a `mysql` client
-- A local database account with permission to create and alter tables and create indexes
+| NIM | Nama | Kelas |
+|---|---|---|
+| 10124380 | Aido Nayaka | IF-10 |
+| 10124389 | Adyarafa Almefty Priguna | IF-10 |
 
-## Database setup
+## Fitur dan kaitannya dengan soal
 
-Create a database and local-only user with an administrative connection. Replace the example password; keep the database name consistent with `DB_NAME` in `backend/.env`:
+| Poin soal | Di aplikasi |
+|---|---|
+| 4. CRUD + MySQL | Laporan (user dan admin) dan kategori ancaman (admin), disimpan di MySQL |
+| 5. Data awal | Seeder: admin, satu user biasa, 6 kategori, 5 situs contoh, 6 laporan |
+| 7–8. Login admin | `admin` / `Admin1234*`, disimpan di tabel `users` dengan password ter-hash (bcrypt) |
+| 9. Validasi form | Dicek di browser (`frontend/src/validasi.js`) dan dicek ulang di backend |
+| 10. Identitas di footer | `frontend/src/config.js`, tampil di footer setiap halaman |
+| 11. Landing page | Beranda: kotak cek URL, tabel ancaman per kategori, laporan terbaru |
+| 12. Reporting (opsional) | Halaman statistik admin: jumlah laporan per status dan per kategori |
+| 13. Multiuser (opsional) | Register dan login untuk role `user` dan `admin` |
+
+## Teknologi
+
+- **Frontend:** React + Vite (JavaScript), React Router, CSS buatan sendiri (`frontend/src/styles.css`)
+- **Backend:** Go + Gin, REST API berformat JSON
+- **Database:** MySQL 8 atau MariaDB 10.11
+- **Layanan luar:** VirusTotal API v3 untuk pemeriksaan URL
+
+## Struktur folder
+
+```
+backend/
+  cmd/api/            program utama (server API)
+  cmd/cleanup/        program untuk menghapus scan dan sesi yang kedaluwarsa
+  internal/auth/      register, login, sesi, CSRF
+  internal/community/ laporan, kategori, statistik
+  internal/scans/     pemeriksaan URL lewat VirusTotal
+  internal/router/    daftar route dan pembatas request (rate limit)
+  internal/database/seeder/  data awal
+  migrations/         pembuatan tabel
+frontend/
+  src/pages/          satu file per halaman
+  src/api.js          fungsi untuk memanggil backend
+  src/validasi.js     aturan validasi form
+  src/config.js       identitas mahasiswa untuk footer
+```
+
+Setiap fitur di backend dibagi tiga lapis: **handler** (menerima request), **service** (aturan bisnis), dan **repository** (query SQL).
+
+## Menjalankan di laptop
+
+Yang perlu terpasang: Go (versi di `backend/go.mod`), Node.js, dan MySQL. Pemeriksaan URL membutuhkan koneksi internet dan API key VirusTotal (gratis, dari akun di virustotal.com).
+
+**1. Buat database** (lewat MySQL Workbench, phpMyAdmin, atau `mysql -u root -p`):
 
 ```sql
-CREATE DATABASE IF NOT EXISTS cyberguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'cyberguard'@'localhost' IDENTIFIED BY 'local-demo-password';
-GRANT ALL PRIVILEGES ON cyberguard.* TO 'cyberguard'@'localhost';
+CREATE DATABASE cyberguard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-From the repository root:
+**2. Buat tabel dan isi data awal.** Jalankan dari folder utama repo, berurutan:
 
-```sh
+```bash
+mysql -u root -p cyberguard < backend/migrations/001_initial_database.sql
+mysql -u root -p cyberguard < backend/migrations/002_scan_cache.sql
+mysql -u root -p cyberguard < backend/migrations/003_session_token_collation.sql
+mysql -u root -p cyberguard < backend/internal/database/seeder/001_seeder.sql
+```
+
+**3. Buat file `.env` untuk backend:**
+
+```bash
 cp backend/.env.example backend/.env
-# Edit DB_USER=cyberguard and DB_PASSWORD=local-demo-password in backend/.env.
-mysql -h 127.0.0.1 -u cyberguard -p cyberguard < backend/migrations/001_initial_database.sql
-mysql -h 127.0.0.1 -u cyberguard -p cyberguard < backend/migrations/002_scan_cache.sql
-mysql -h 127.0.0.1 -u cyberguard -p cyberguard < backend/migrations/003_session_token_collation.sql
-# Optional, LOCAL DEMO ONLY:
-mysql -h 127.0.0.1 -u cyberguard -p cyberguard < backend/internal/database/seeder/001_seeder.sql
 ```
 
-Use a separate database per environment. The seed creates demo `admin` / `Admin1234*` and six categories; **never run it in production**, and remove or change the demo account before exposing any service. Rerunning it does not reset existing passwords or categories. The first migration is non-destructive and creates missing tables only; it does not reconcile an arbitrary preexisting schema. The second is additive and rerunnable for the original scans table. Back up and inspect existing databases before upgrades: neither script is a general schema migration framework. Legacy scans have NULL public IDs and expirations and should not be served as fresh cached results.
+Lalu buka `backend/.env` dan sesuaikan `DB_USER`, `DB_PASSWORD`, `DB_PORT`, dan `DB_NAME` dengan MySQL di laptop. Isi `VIRUSTOTAL_API_KEY` dengan API key milikmu. **File `.env` tidak boleh di-commit atau ikut dikumpulkan.**
 
-## Running locally
+**4. Jalankan backend:**
 
-```sh
+```bash
 cd backend
-# Edit .env first, then:
 go run ./cmd/api
 ```
 
-In another terminal:
+Backend berjalan di http://localhost:8080. Cek http://localhost:8080/health; jawabannya harus `{"status":"ok"}`.
 
-```sh
+**5. Jalankan frontend** di terminal lain:
+
+```bash
 cd frontend
-npm ci
+npm install
 npm run dev
 ```
 
-Frontend uses the real API by default. Vite proxies `/api` to the backend; see `frontend/vite.config.js`. Add `VIRUSTOTAL_API_KEY` to the backend `.env` for real scans; never put it in frontend variables. Set `COOKIE_SECURE=true` when serving over HTTPS. Without an API key, live scans will not work. Do not mistake existing demo/mock data for real results.
+Buka http://localhost:5173. Vite meneruskan setiap request `/api` ke backend di port 8080.
 
-## Cleanup and tests
+## Akun demo dan data awal
 
-Build the cleanup command with `cd backend && go build -o bin/cleanup ./cmd/cleanup`. Schedule it to run at least every minute with cron or the deployment scheduler, using the backend directory as working directory so `.env` loads. For example, replace both absolute paths in this crontab entry:
+| Username | Password | Role |
+|---|---|---|
+| admin | Admin1234* | admin |
+| budi | Budi12345 | user |
 
-`* * * * * cd /absolute/path/to/cyberguard-app/backend && /absolute/path/to/cyberguard-app/backend/bin/cleanup >> /absolute/path/to/cleanup.log 2>&1`
+Seeder juga mengisi 6 kategori ancaman, 5 situs contoh, dan 6 laporan (4 disetujui, 1 menunggu tinjauan, 1 ditolak). Semua situs contoh memakai domain `.example`, jadi fiktif. Seeder aman dijalankan ulang: data yang sudah ada tidak digandakan.
 
-The process deletes expired scans and sessions. A stopped or failing scheduler delays physical deletion; monitor it and rerun after recovery. Never expose logs. For a manual run use `go run ./cmd/cleanup` from `backend/`.
+Akun dan data ini hanya untuk demo di laptop. Jangan dipakai di server publik.
 
-Run `go test ./...` from `backend/` and `npm test && npm run build` from `frontend/`. Integration tests require separate disposable MySQL databases and test DSN variables as documented in the test source; never point them at real data. Configure student identity in `frontend/src/config.js`.
+## Dokumentasi lengkap
 
-## Integration notes
+Penjelasan fitur, arsitektur, database, daftar endpoint API, keputusan kelompok, dan skenario pengujian ada di folder [`docs/`](docs/README.md).
 
-Completed scans use a cryptographically random public ID and expire after 24 hours in MySQL. Sessions use an opaque token in an HttpOnly cookie, backed by the `sessions` table. The current rate limiter is process-local and conservative; it is not a distributed quota manager. For a public HTTPS deployment set `COOKIE_SECURE=true`, configure a trusted reverse proxy explicitly if needed, secure the database and remove demo accounts. Never place credentials or provider API keys in source control.
+## Keamanan
+
+- Password disimpan sebagai hash **bcrypt**, tidak pernah dalam bentuk asli.
+- Sesi login disimpan di tabel `sessions` dan berlaku 24 jam. Browser hanya menyimpan token acak di cookie `HttpOnly`.
+- Setiap request yang mengubah data diperiksa token CSRF-nya.
+- Role admin dibaca ulang dari database pada setiap request, bukan dari data yang dikirim browser.
+- Batas request per alamat IP per menit: login/register 20, scan 10, perubahan laporan 30. Untuk seluruh server, scan dibatasi 2 per menit supaya kuota VirusTotal tidak habis.
+- API key VirusTotal hanya ada di backend (`.env`), tidak pernah dikirim ke browser.
+
+## Program tambahan dan tes
+
+- `go run ./cmd/cleanup` (dari folder `backend`) menghapus hasil scan dan sesi yang sudah kedaluwarsa. Untuk server sungguhan, program ini dijadwalkan dengan cron tiap menit. Untuk demo di laptop tidak wajib.
+- Tes backend: `go test ./...` dari folder `backend`. Tes yang memakai database baru jalan jika variabel `AUTH_TEST_DSN`, `COMMUNITY_TEST_DSN`, atau `SCAN_TEST_DSN` diisi dengan database **kosong khusus tes**, bukan database utama.
+- Tes frontend: `npm test` lalu `npm run build` dari folder `frontend`.

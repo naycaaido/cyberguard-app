@@ -1,6 +1,6 @@
 # CyberGuard — Frontend
 
-React + Vite + React Router, ditulis dalam JavaScript biasa (tanpa TypeScript) supaya mudah dijelaskan saat tanya jawab. Tampilan memakai satu file CSS sendiri (`src/styles.css`) tanpa framework CSS.
+React + Vite + React Router, ditulis dalam JavaScript biasa (tanpa TypeScript) supaya mudah dijelaskan saat tanya jawab. Tampilan memakai satu file CSS buatan sendiri (`src/styles.css`) tanpa framework CSS.
 
 ## Menjalankan
 
@@ -9,13 +9,13 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:5173. Akun demo hanya tersedia jika seed backend dijalankan; lihat README di root proyek.
+Buka http://localhost:5173. Backend harus sudah berjalan di port 8080; cara menyiapkannya ada di README di folder utama. Request ke `/api` diteruskan oleh server Vite ke `http://localhost:8080` (lihat `vite.config.js`).
+
+Perintah lain: `npm test` untuk tes, `npm run build` untuk membuat versi produksi.
 
 ## Mode mock
 
-Mode bawaan menggunakan API asli. Untuk demo tanpa backend, ubah `PAKAI_MOCK` menjadi `true` di `src/config.js`. Data mock disimpan di localStorage browser dan hasil "VirusTotal" adalah palsu. Tombol **Reset data demo** di footer mengembalikan data awal.
-
-Dalam mode API, request ke `/api` diteruskan oleh server pengembangan Vite ke `http://localhost:8080` (lihat `vite.config.js`). Backend harus menyediakan route, sesi, dan CSRF yang sesuai; proxy produksi perlu dikonfigurasi terpisah. Jalankan `npm test` untuk tes dan `npm run build` untuk build produksi.
+Secara bawaan frontend memakai backend asli. Kalau backend tidak bisa dijalankan, ubah `PAKAI_MOCK` menjadi `true` di `src/config.js`. Dalam mode ini data disimpan di localStorage browser dan hasil "VirusTotal" palsu. Tombol **Reset data demo** di footer mengembalikan data awal. Mode ini hanya cadangan; demo utama memakai backend asli.
 
 ## Struktur
 
@@ -23,14 +23,40 @@ Dalam mode API, request ke `/api` diteruskan oleh server pengembangan Vite ke `h
 |---|---|
 | `src/main.jsx` | Daftar route/halaman |
 | `src/Layout.jsx` | Navbar, footer identitas, status login, pelindung halaman per role |
-| `src/api.js` | Satu fungsi `api(method, path, body)` untuk semua request |
-| `src/mock.js` | Backend tiruan (dihapus/tidak dipakai setelah backend jadi) |
+| `src/api.js` | Satu fungsi `api(method, path, body)` untuk semua request, termasuk token CSRF |
+| `src/mock.js` | Backend tiruan untuk mode mock |
 | `src/validasi.js` | Aturan validasi form (URL, laporan, register, kategori) |
 | `src/komponen.jsx` | Komponen kecil yang dipakai ulang (badge status, notice, field, dialog konfirmasi) |
 | `src/styles.css` | Seluruh tampilan: warna, font, tombol, form, tabel |
 | `src/fonts/`, `LICENSES/` | Font Atkinson Hyperlegible Mono dan lisensinya (SIL OFL) |
 | `src/config.js` | Identitas mahasiswa untuk footer, saklar mock |
 | `src/pages/` | Satu file per halaman |
+
+## Halaman
+
+| File | Halaman | Akses |
+|---|---|---|
+| `Beranda.jsx` | Landing page: cek URL, tabel ancaman, laporan terbaru | publik |
+| `HasilScan.jsx` | Hasil pemeriksaan URL; memeriksa ulang otomatis tiap 20 detik selama masih diproses (maks 5 kali) | publik |
+| `DaftarLaporan.jsx`, `DetailLaporan.jsx` | Laporan yang sudah disetujui | publik |
+| `Website.jsx` | Semua laporan yang disetujui untuk satu situs | publik |
+| `Login.jsx`, `Register.jsx` | Masuk dan daftar akun | publik |
+| `FormLaporan.jsx` | Buat atau ubah laporan | login |
+| `LaporanSaya.jsx` | Laporan milik sendiri beserta statusnya | login |
+| `AdminLaporan.jsx` | Semua laporan, setujui/tolak/ubah/hapus | admin |
+| `AdminKategori.jsx` | Tambah/ubah/hapus kategori | admin |
+| `AdminDashboard.jsx` | Statistik laporan per status dan per kategori | admin |
+
+## Aturan validasi form
+
+| Form | Aturan |
+|---|---|
+| Cek URL | wajib, maks 2048 karakter, diawali `http://` atau `https://`, tidak boleh berisi `user:pass@`, tidak boleh berisi parameter sensitif (`token`, `password`, dll.) |
+| Laporan | URL seperti di atas; judul 10–150 karakter; kategori wajib; deskripsi 20–2000 karakter |
+| Register | username 3–50 karakter (huruf, angka, garis bawah); password minimal 8 karakter; konfirmasi harus sama |
+| Kategori | nama 3–100 karakter; deskripsi maks 500 karakter |
+
+Validasi di browser hanya untuk kenyamanan pengguna. Backend tetap memeriksa ulang setiap data yang masuk.
 
 ## Aturan tampilan
 
@@ -44,14 +70,3 @@ Gaya "akademik x terminal": satu font monospace (Atkinson Hyperlegible Mono), pa
 - **Jangan mengklaim lebih dari yang diketahui.** Hasil "tidak berbahaya" sengaja tidak hijau, dan setiap hasil scan disertai sumber (VirusTotal + waktu analisis) serta catatan batasannya.
 - **Hapus selalu lewat dialog konfirmasi** yang menyebut apa yang dihapus dan bahwa tindakan itu tidak bisa dibatalkan.
 - **Tabel ancaman** di beranda: kategori laporan disusun seperti tabel periodik; kotak putus-putus = belum ada laporan.
-
-## Catatan
-
-- Ganti identitas NIM/Nama/Kelas di `src/config.js` sebelum demo.
-- Validasi di browser hanya untuk kenyamanan; backend tetap wajib memvalidasi ulang.
-- Hal yang belum diputuskan tim dan diasumsikan di sini:
-  - endpoint `GET /websites/{domain}/reports` (usulan, belum ada di ROUTES.md);
-  - aturan validasi register dan kategori;
-  - polling otomatis memanggil `POST /scans/{id}/refresh`;
-  - admin mengedit laporan tidak mengubah status;
-  - jumlah per kategori di beranda dihitung dengan mengambil semua halaman `GET /reports` (sebaiknya nanti ada endpoint statistik publik).
