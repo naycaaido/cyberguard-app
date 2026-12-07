@@ -1,0 +1,24 @@
+meta {
+  name: 04 Edit My Report
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/me/reports/{{reportId}}
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "reported_url": "https://example.com/test",
+    "title": "Laporan pengujian Bruno",
+    "description": "Contoh laporan pengujian API CyberGuard.",
+    "category_id": {{categoryId}}
+  }
+}

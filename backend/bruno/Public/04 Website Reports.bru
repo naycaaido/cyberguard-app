@@ -1,0 +1,11 @@
+meta {
+  name: 04 Website Reports
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/websites/{{domain}}/reports?page=1
+  body: none
+  auth: none
+}

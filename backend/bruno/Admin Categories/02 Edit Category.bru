@@ -1,0 +1,22 @@
+meta {
+  name: 02 Edit Category
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/admin/categories/{{createdCategoryId}}
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "name": "Kategori Bruno",
+    "description": "Kategori untuk pengujian API."
+  }
+}

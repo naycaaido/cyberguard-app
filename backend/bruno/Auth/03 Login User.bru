@@ -1,0 +1,22 @@
+meta {
+  name: 03 Login User
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "username": "{{userUsername}}",
+    "password": "{{userPassword}}"
+  }
+}

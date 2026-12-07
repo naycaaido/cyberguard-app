@@ -1,0 +1,30 @@
+meta {
+  name: 01 Create Report
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/reports
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "reported_url": "https://example.com/test",
+    "title": "Laporan pengujian Bruno",
+    "description": "Contoh laporan pengujian API CyberGuard.",
+    "category_id": {{categoryId}}
+  }
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300 && res.body?.data?.id != null) {
+    bru.setEnvVar("reportId", res.body.data.id);
+  }
+}

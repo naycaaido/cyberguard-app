@@ -1,0 +1,15 @@
+meta {
+  name: 05 Delete My Report
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/me/reports/{{reportId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}

@@ -1,0 +1,17 @@
+meta {
+  name: 01 CSRF
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/csrf
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.status >= 200 && res.status < 300 && res.body?.data?.token != null) {
+    bru.setEnvVar("csrfToken", res.body.data.token);
+  }
+}

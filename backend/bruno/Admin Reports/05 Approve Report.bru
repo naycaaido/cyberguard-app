@@ -1,0 +1,15 @@
+meta {
+  name: 05 Approve Report
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/admin/reports/{{reportId}}/approve
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
